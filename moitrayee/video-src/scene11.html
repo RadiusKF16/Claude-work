@@ -1,0 +1,268 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Pinyon+Script&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#2e0f1f}canvas{display:block}</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// "Knock knock" thank-you note. window.render(t) draws time t. Hash: #<GuestName>
+const W=1080,H=1920,CX=540;
+const SERIF='"Cormorant Garamond"',SCRIPT='"Pinyon Script"';
+const IVORY='#f3e9e1',GOLD='#d9b46a',INK='#4a1830',PLUM='#46182f';
+const GUEST=decodeURIComponent((location.hash||'#').slice(1))||'';
+const c=document.getElementById('c');let x=c.getContext('2d');
+const LC=document.createElement('canvas');LC.width=1080;LC.height=1920;const lc=LC.getContext('2d');
+let s=4242;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+const cl=v=>Math.max(0,Math.min(1,v)),eo=v=>1-Math.pow(1-cl(v),3),eio=v=>{v=cl(v);return v<.5?4*v*v*v:1-Math.pow(-2*v+2,3)/2};
+const lerp=(a,b,u)=>a+(b-a)*u;
+
+// ---------- timeline (music.py uses the same numbers)
+const KNOCKS=[2.02,2.21,2.38];
+const INTRO=2.58, NBELL=62, VFPS=24;
+const T_SLIDE=2.5, T_REST=3.3, T_ZOOM=3.5, T_OPEN=4.5, T_CARD=5.35;
+const P1=5.65,P1G=.1, P1OUT=9.35;
+const P2=9.55,P2G=.1, P2OUT=12.35;
+const P3=12.55,P3G=.1, P3OUT=99;
+const P4=P3+.8,P4G=.2, DUR=15.8;
+
+// ---------- textures built once
+function noiseFill(q,w,h,amt){const im=q.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){const n=(rnd()-.5)*amt;d[i]+=n;d[i+1]+=n*.9;d[i+2]+=n*.85;}q.putImageData(im,0,0);}
+// plum suede (card backdrop)
+const suede=document.createElement('canvas');suede.width=W;suede.height=H;
+{const q=suede.getContext('2d');q.fillStyle=PLUM;q.fillRect(0,0,W,H);
+ for(let i=0;i<900;i++){const X=rnd()*W,Y=rnd()*H,r=60+rnd()*220,g=q.createRadialGradient(X,Y,0,X,Y,r);const dk=rnd()<.55;
+  g.addColorStop(0,dk?'rgba(22,4,14,.10)':'rgba(120,50,80,.07)');g.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=g;q.fillRect(X-r,Y-r,2*r,2*r);}
+ noiseFill(q,W,H,14);
+ const v=q.createRadialGradient(CX,960,300,CX,960,1250);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(10,0,6,.55)');q.fillStyle=v;q.fillRect(0,0,W,H);}
+// paper
+const PW=900,PH=1560;
+const paper=document.createElement('canvas');paper.width=PW;paper.height=PH;
+{const q=paper.getContext('2d');const g=q.createLinearGradient(0,0,PW,PH);g.addColorStop(0,'#fbf4ea');g.addColorStop(1,'#f1e3d3');q.fillStyle=g;q.fillRect(0,0,PW,PH);
+ for(let i=0;i<400;i++){const X=rnd()*PW,Y=rnd()*PH,r=40+rnd()*160,gg=q.createRadialGradient(X,Y,0,X,Y,r);gg.addColorStop(0,'rgba(170,130,95,.012)');gg.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=gg;q.fillRect(X-r,Y-r,2*r,2*r);}
+ noiseFill(q,PW,PH,7);
+ // gold double frame with corner flourishes
+ const fg=q.createLinearGradient(0,0,PW,PH);fg.addColorStop(0,'#b8893c');fg.addColorStop(.3,'#ecd08e');fg.addColorStop(.55,'#a77a32');fg.addColorStop(.8,'#f1d595');fg.addColorStop(1,'#9c7230');
+ q.strokeStyle=fg;q.lineWidth=5;q.strokeRect(38,38,PW-76,PH-76);q.lineWidth=1.6;q.strokeRect(54,54,PW-108,PH-108);
+ q.lineWidth=2.4;q.lineCap='round';
+ for(const [cx,cy,sx,sy] of [[54,54,1,1],[PW-54,54,-1,1],[54,PH-54,1,-1],[PW-54,PH-54,-1,-1]]){q.save();q.translate(cx,cy);q.scale(sx,sy);
+  q.beginPath();q.moveTo(14,70);q.bezierCurveTo(14,30,30,14,70,14);q.stroke();
+  q.beginPath();q.arc(32,32,7,0,7);q.stroke();
+  q.beginPath();q.moveTo(90,14);q.bezierCurveTo(110,30,130,8,150,20);q.stroke();
+  q.beginPath();q.moveTo(14,90);q.bezierCurveTo(30,110,8,130,20,150);q.stroke();q.restore();}}
+// corridor (static image, built once; the camera zooms into it)
+const VPX=540,VPY=880,F=2100,HF=1.143,HC=1.857,ZB=10;
+const proj=(X,Y,Z)=>[VPX+X*F/Z,VPY-Y*F/Z];
+const hall=document.createElement('canvas');hall.width=W;hall.height=H;
+{const q=hall.getContext('2d');
+ const bx0=VPX-F/ZB,bx1=VPX+F/ZB,by0=VPY-HC*F/ZB,by1=VPY+HF*F/ZB;
+ // ceiling
+ let g=q.createLinearGradient(0,0,0,by0);g.addColorStop(0,'#1d1310');g.addColorStop(1,'#5a4a3a');q.fillStyle=g;
+ q.beginPath();q.moveTo(0,0);q.lineTo(W,0);q.lineTo(bx1,by0);q.lineTo(bx0,by0);q.fill();
+ // walls: warm champagne with damask-ish stripes fading into the distance
+ for(const side of [-1,1]){
+  q.save();q.beginPath();if(side<0){q.moveTo(0,0);q.lineTo(bx0,by0);q.lineTo(bx0,by1);q.lineTo(0,H);}else{q.moveTo(W,0);q.lineTo(bx1,by0);q.lineTo(bx1,by1);q.lineTo(W,H);}q.closePath();q.clip();
+  g=q.createLinearGradient(side<0?0:W,0,side<0?bx0:bx1,0);g.addColorStop(0,'#3e2f22');g.addColorStop(.45,'#8f7a5e');g.addColorStop(1,'#b9a37f');q.fillStyle=g;q.fillRect(0,0,W,H);
+  for(let Z=2.3;Z<ZB;Z+=.42){const [a]=proj(side,0,Z),[b]=proj(side,0,Z+.21);q.fillStyle='rgba(60,40,20,.07)';q.fillRect(Math.min(a,b),0,Math.abs(b-a),H);}
+  // dado rail and wainscot
+  q.strokeStyle='rgba(225,195,130,.55)';q.lineWidth=3;
+  const [r0x,r0y]=proj(side,-.25,2.2),[r1x,r1y]=proj(side,-.25,ZB);q.beginPath();q.moveTo(r0x,r0y);q.lineTo(r1x,r1y);q.stroke();
+  const [w0x,w0y]=proj(side,-HF,2.2),[w1x,w1y]=proj(side,-HF,ZB);
+  q.fillStyle='rgba(40,12,26,.55)';q.beginPath();q.moveTo(r0x,r0y);q.lineTo(r1x,r1y);q.lineTo(w1x,w1y);q.lineTo(w0x,w0y);q.fill();
+  // sconces
+  for(const Z of [3.4,5.6,7.8]){const [sx,sy]=proj(side*.98,.55,Z);const r=900/Z;const sg=q.createRadialGradient(sx,sy,0,sx,sy,r);
+   sg.addColorStop(0,'rgba(255,225,160,.75)');sg.addColorStop(.25,'rgba(255,205,130,.25)');sg.addColorStop(1,'rgba(255,200,120,0)');q.fillStyle=sg;q.fillRect(sx-r,sy-r,2*r,2*r);
+   q.fillStyle='#e9cf93';q.beginPath();q.ellipse(sx,sy,60/Z,110/Z,0,0,7);q.fill();}
+  q.restore();}
+ // back wall
+ g=q.createRadialGradient(VPX,by0+120,20,VPX,VPY,420);g.addColorStop(0,'#d9c39c');g.addColorStop(1,'#8b7556');q.fillStyle=g;q.fillRect(bx0,by0,bx1-bx0,by1-by0);
+ // door: plum with gold mouldings
+ const dx0=VPX-118,dx1=VPX+118,dy0=by1-470,dy1=by1;
+ q.fillStyle='#c9a768';q.fillRect(dx0-22,dy0-22,dx1-dx0+44,dy1-dy0+22);
+ q.fillStyle='#6d5230';q.fillRect(dx0-6,dy0-6,dx1-dx0+12,dy1-dy0+6);
+ g=q.createLinearGradient(dx0,0,dx1,0);g.addColorStop(0,'#3a1226');g.addColorStop(.5,'#5a1d3a');g.addColorStop(1,'#3a1226');q.fillStyle=g;q.fillRect(dx0,dy0,dx1-dx0,dy1-dy0);
+ q.strokeStyle='rgba(230,200,140,.75)';q.lineWidth=2.5;
+ q.strokeRect(dx0+26,dy0+30,dx1-dx0-52,170);q.strokeRect(dx0+26,dy0+235,dx1-dx0-52,200);
+ q.strokeStyle='rgba(20,4,12,.6)';q.lineWidth=2;q.strokeRect(dx0+32,dy0+36,dx1-dx0-64,158);q.strokeRect(dx0+32,dy0+241,dx1-dx0-64,188);
+ q.fillStyle='#e9cf93';q.beginPath();q.arc(dx1-30,dy0+262,9,0,7);q.fill();q.fillRect(dx1-40,dy0+258,22,7);
+ // peephole + little brass plate
+ q.fillStyle='#e9cf93';q.beginPath();q.arc(VPX,dy0+90,6,0,7);q.fill();q.fillStyle='#1a0610';q.beginPath();q.arc(VPX,dy0+90,3,0,7);q.fill();
+ q.save();q.translate(0,0);
+ // floor: diamond checker in perspective
+ q.save();q.beginPath();q.moveTo(bx0,by1);q.lineTo(bx1,by1);q.lineTo(W+400,H);q.lineTo(-400,H);q.closePath();q.clip();
+ q.fillStyle='#1b1410';q.fillRect(0,by1,W,H-by1);
+ const S=.42;
+ for(let i=-40;i<40;i++)for(let j=-40;j<40;j++){ // diamond centred at u=i*S,v=j*S in (X+Z),(X-Z) space
+  const pts=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>{const u=a*S,v=b*S;return [(u+v)/2,(u-v)/2];});
+  if(pts.every(p=>p[1]<2.0)||pts.every(p=>p[1]>ZB+.01))continue; if(pts.every(p=>Math.abs(p[0])>1.4))continue;
+  if((i+j)%2===0)continue;
+  q.fillStyle='#e9dfcc';q.beginPath();pts.forEach(([X,Z],k)=>{const [px,py]=proj(X,-HF,Math.max(Z,.6));k?q.lineTo(px,py):q.moveTo(px,py);});q.fill();}
+ // floor reflections + falloff
+ g=q.createLinearGradient(0,by1,0,H);g.addColorStop(0,'rgba(25,15,10,.55)');g.addColorStop(.35,'rgba(25,15,10,.15)');g.addColorStop(1,'rgba(10,5,4,.5)');q.fillStyle=g;q.fillRect(0,by1,W,H);
+ const rg=q.createRadialGradient(VPX,by1+30,10,VPX,by1+30,320);rg.addColorStop(0,'rgba(120,40,80,.35)');rg.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=rg;q.fillRect(0,by1,W,500);
+ q.restore();q.restore();
+ // ceiling light pools
+ for(const Z of [3,5.5,8]){const [lx,ly]=proj(0,HC,Z);const r=700/Z;const lg=q.createRadialGradient(lx,ly,0,lx,ly,r);lg.addColorStop(0,'rgba(255,236,190,.9)');lg.addColorStop(.2,'rgba(255,220,160,.3)');lg.addColorStop(1,'rgba(255,220,160,0)');q.fillStyle=lg;q.fillRect(lx-r,ly-r,2*r,2*r);}
+ noiseFill(q,W,H,10);
+ const v=q.createRadialGradient(VPX,VPY,250,VPX,VPY,1150);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(8,2,4,.8)');q.fillStyle=v;q.fillRect(0,0,W,H);}
+const DOOR_Y=VPY+HF*F/ZB; // bottom of the back wall
+
+// top-down floor by the door (inside), for the envelope slide
+const floorTop=document.createElement('canvas');floorTop.width=W;floorTop.height=H;
+{const q=floorTop.getContext('2d');q.fillStyle='#17110d';q.fillRect(0,0,W,H);
+ q.save();q.translate(CX,1000);q.rotate(Math.PI/4);const T=230;
+ for(let i=-8;i<8;i++)for(let j=-8;j<8;j++){if((i+j)%2)continue;q.fillStyle='#e6dccb';q.fillRect(i*T,j*T,T,T);}
+ q.restore();noiseFill(q,W,H,12);
+ // grout
+ // door bottom with light gap
+ const dg=q.createLinearGradient(0,0,0,300);dg.addColorStop(0,'#2a0c1b');dg.addColorStop(1,'#4d1832');q.fillStyle=dg;q.fillRect(0,0,W,300);
+ q.fillStyle='rgba(230,200,140,.6)';q.fillRect(0,292,W,4);
+ const lg=q.createLinearGradient(0,300,0,520);lg.addColorStop(0,'rgba(255,220,160,.55)');lg.addColorStop(1,'rgba(255,220,160,0)');q.fillStyle=lg;q.fillRect(0,300,W,220);
+ const v=q.createRadialGradient(CX,1000,200,CX,1000,1200);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(6,2,3,.85)');q.fillStyle=v;q.fillRect(0,0,W,H);}
+
+// ---------- helpers
+function goldFill(w,x0){x0=x0==null?-w/2:x0;const g=x.createLinearGradient(x0,-50,x0+w,40);g.addColorStop(0,'#8a5f22');g.addColorStop(.3,'#c08f3e');g.addColorStop(.5,'#9a6c2a');g.addColorStop(.72,'#cfa152');g.addColorStop(1,'#8a5f22');return g;}
+// a line made of styled segments: [[text,font,colour],...]; colour 'gold' = foil
+let onPaper=false;
+function brightGold(w){const g=x.createLinearGradient(0,-60,w,40);g.addColorStop(0,'#b8893c');g.addColorStop(.3,'#fbe7b5');g.addColorStop(.5,'#d9b46a');g.addColorStop(.7,'#fff3d0');g.addColorStop(1,'#b8893c');return g;}
+function line(segs,X,Y,alpha){
+  x.save();x.textBaseline='alphabetic';let w=0;const ws=segs.map(([t,f])=>{x.font=f;const m=x.measureText(t).width;w+=m;return m;});
+  let cx=X-w/2;x.globalAlpha=alpha;
+  segs.forEach(([t,f,col],k)=>{x.font=f;x.save();x.translate(cx,Y);x.fillStyle=col==='gold'?(onPaper?goldFill(ws[k],0):brightGold(ws[k])):col;x.fillText(t,0,0);x.restore();cx+=ws[k];});
+  x.restore();}
+function star(X,Y,r,a){if(a<=0)return;x.save();x.globalAlpha=a;x.translate(X,Y);x.fillStyle='#fff4dc';x.shadowColor='rgba(255,230,170,.9)';x.shadowBlur=r*1.2;
+  x.beginPath();x.moveTo(0,-r);x.quadraticCurveTo(0,0,r,0);x.quadraticCurveTo(0,0,0,r);x.quadraticCurveTo(0,0,-r,0);x.quadraticCurveTo(0,0,0,-r);x.fill();x.restore();}
+function seal(X,Y,r,alpha,rot){x.save();x.globalAlpha=alpha;x.translate(X,Y);x.rotate(rot||0);
+  x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=r*.4;x.shadowOffsetY=r*.12;
+  x.fillStyle='#7a1430';x.beginPath();for(let i=0;i<=24;i++){const a=i/24*Math.PI*2,rr=r*(1+.06*Math.sin(i*2.7)+.04*Math.cos(i*5.3));i?x.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):x.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);}x.fill();
+  x.shadowColor='transparent';const g=x.createRadialGradient(-r*.3,-r*.3,1,0,0,r);g.addColorStop(0,'#c23a5a');g.addColorStop(1,'#5d0c22');x.fillStyle=g;x.beginPath();x.arc(0,0,r*.78,0,7);x.fill();
+  x.strokeStyle='rgba(255,200,210,.25)';x.lineWidth=r*.05;x.beginPath();x.arc(0,0,r*.66,0,7);x.stroke();
+  x.fillStyle='rgba(40,0,12,.55)';x.font=`600 ${r*.9}px ${SERIF}`;x.textAlign='center';x.textBaseline='middle';x.fillText('M',r*.02,r*.06);
+  x.fillStyle='rgba(255,190,200,.5)';x.fillText('M',-r*.02,r*.02);x.restore();}
+// envelope drawn centred at origin, w x h, flap opening u (0 closed, 1 open & flipped up)
+function envelope(w,h,u,name,sealA){
+  x.save();x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=40;x.shadowOffsetY=18;
+  x.fillStyle='#f3e8d8';x.fillRect(-w/2,-h/2,w,h);x.restore();
+  // inner (visible when flap open)
+  if(u>0){x.fillStyle='#5a1d3a';x.beginPath();x.moveTo(-w/2+6,-h/2+6);x.lineTo(w/2-6,-h/2+6);x.lineTo(0,h*.05);x.fill();}
+  // side + bottom folds
+  x.strokeStyle='rgba(150,110,70,.35)';x.lineWidth=2;x.beginPath();x.moveTo(-w/2,h/2);x.lineTo(0,h*.02);x.lineTo(w/2,h/2);x.stroke();
+  x.fillStyle='rgba(200,170,130,.12)';x.beginPath();x.moveTo(-w/2,h/2);x.lineTo(0,h*.02);x.lineTo(w/2,h/2);x.fill();
+  // gold edge line
+  x.strokeStyle='rgba(201,162,90,.8)';x.lineWidth=3;x.strokeRect(-w/2+14,-h/2+14,w-28,h-28);
+  // name
+  if(name) {x.save();x.font=`${h*.24}px ${SCRIPT}`;x.textAlign='center';x.fillStyle=INK;x.globalAlpha=.9*(1-cl(u*3));x.fillText('Ready?',0,h*.37);x.restore();}
+  // flap: triangle from top edge, scaled in y by cos(u*pi)
+  const k=Math.cos(u*Math.PI);x.save();x.translate(0,-h/2);x.scale(1,k);
+  x.fillStyle=k>=0?'#efe2cf':'#e2d0b8';x.beginPath();x.moveTo(-w/2,0);x.lineTo(w/2,0);x.lineTo(0,h*.58);x.closePath();x.fill();
+  x.strokeStyle='rgba(150,110,70,.4)';x.lineWidth=2;x.stroke();x.restore();
+  if(sealA>0&&u<.15) seal(0,-h/2+h*.58*k,h*.15,sealA,-.12);
+}
+
+function envFront(w,h){
+  x.save();x.fillStyle='#f3e8d8';x.beginPath();x.moveTo(-w/2,-h/2);x.lineTo(0,h*.08);x.lineTo(w/2,-h/2);x.lineTo(w/2,h/2);x.lineTo(-w/2,h/2);x.closePath();
+  x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=14;x.shadowOffsetY=-4;x.fill();x.restore();
+  x.strokeStyle='rgba(150,110,70,.35)';x.lineWidth=2;x.beginPath();x.moveTo(-w/2,h/2);x.lineTo(0,h*.08);x.lineTo(w/2,h/2);x.stroke();
+  x.strokeStyle='rgba(201,162,90,.8)';x.lineWidth=3;x.beginPath();x.moveTo(-w/2+14,-h/2+60);x.lineTo(-w/2+14,h/2-14);x.lineTo(w/2-14,h/2-14);x.lineTo(w/2-14,-h/2+60);x.stroke();}
+// ---------- card pages
+const SER=(sz,it,wt)=>`${it?'italic ':''}${wt||500} ${Math.round(sz*1.1)}px ${SERIF}`, SCR=sz=>`${Math.round(sz*1.1)}px ${SCRIPT}`;
+const DEAR=GUEST?`Dear ${GUEST},`:'Dear friend,';
+const PAGES=[
+ {t0:P1,gap:P1G,out:P1OUT,y0:560,lh:140,lines:[
+   [[DEAR,SCR(128),INK]],
+   [['This evening is',SER(78),INK]],
+   [['our little way of',SER(78),INK]],
+   [['saying ',SER(78),INK],['thank you',SER(84,1,600),'gold']],
+   [['for showing up',SER(78),INK]],
+   [['for your ',SER(78),INK],['Moits',SCR(116),'gold'],[',',SER(78),INK]],
+   [['even from afar.',SER(80,1,600),INK]]]},
+ {t0:P2,gap:P2G,out:P2OUT,y0:640,lh:150,orn:2,lines:[
+   [['Your company',SER(92,0,600),INK]],
+   [['is all we’re after.',SER(84,1,500),INK]],
+   null,
+   [['Everything else',SER(84),INK]],
+   [['is ',SER(84),INK],['taken care of',SER(88,1,600),'gold'],['.',SER(84),INK]]]},
+ {t0:P3,gap:P3G,out:P3OUT,lines:[
+   [['You\u2019ve already',SER(82),INK]],
+   [['given us ',SER(82),INK],['plenty',SER(88,1,600),'gold']],
+   [['to be ',SER(82),INK],['grateful',SCR(130),'gold'],[' for.',SER(82),INK]],
+   null,
+   [['Saturday, 5 Dec \u00b7 5 pm sharp',SER(58,0,600),INK]],
+   [['Bastian Garden City',SER(58,1,500),INK]],
+   [['Regards,',SER(56,1,500),INK]],
+   [['Kaustubh',SCR(120),'gold']]],ys:[540,680,830,950,1075,1160,1330,1450]}];
+function ornament(Y,a){x.save();x.globalAlpha=a;x.strokeStyle=goldFill(400);x.fillStyle=goldFill(400);x.lineWidth=2.5;
+  x.beginPath();x.moveTo(CX-170,Y);x.lineTo(CX-30,Y);x.moveTo(CX+30,Y);x.lineTo(CX+170,Y);x.stroke();
+  x.translate(CX,Y);x.rotate(Math.PI/4);x.fillRect(-9,-9,18,18);x.restore();}
+// fixed sparkles on the card edges
+const TW=[[110,170,26],[960,260,20],[150,1720,22],[940,1650,30],[90,980,14],[995,1100,16],[300,110,12],[800,1800,14]];
+
+function drawCard(t,cardY,cardS){onPaper=true;
+  x.save();x.translate(CX,960+cardY);x.scale(cardS,cardS);x.translate(-CX,-960);
+  x.save();x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=60;x.shadowOffsetY=24;x.drawImage(paper,CX-PW/2,960-PH/2);x.restore();
+  // monogram cartouche
+  x.save();x.strokeStyle=goldFill(200);x.lineWidth=3;x.beginPath();x.ellipse(CX,960-PH/2+150,70,52,0,0,7);x.stroke();x.lineWidth=1.4;x.beginPath();x.ellipse(CX,960-PH/2+150,80,62,0,0,7);x.stroke();
+  x.font=SCR(76);x.textAlign='center';x.textBaseline='middle';x.fillStyle=goldFill(80);x.fillText('M',CX+4,960-PH/2+156);x.restore();
+  for(const pg of PAGES){
+    const out=1-cl((t-pg.out)/.35);if(t<pg.t0-.1||out<=0)continue;
+    let k=0;pg.lines.forEach((ln,i)=>{
+      const Y=pg.ys?pg.ys[i]:pg.y0+i*pg.lh;const p=(t-(pg.t0+i*pg.gap))/.5;if(p<=0)return;
+      if(ln===null){ornament(Y-20,eo(p)*out);return;}
+      line(ln,CX,Y+26*(1-eo(p)),eo(p)*out);});
+  }
+  x.restore();onPaper=false;}
+
+const bellCache={};
+function bellFrame(i){if(!bellCache[i]){bellCache[i]=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.src='ref24/r'+String(i+1).padStart(4,'0')+'.jpg';});
+  for(const k in bellCache) if(+k<i-2) delete bellCache[k];}return bellCache[i];}
+window.render=async function(t){
+  const bell=t<INTRO?await bellFrame(Math.min(NBELL-1,Math.floor(t*VFPS+1e-6))):null;
+  x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,W,H);
+  // ---- scene 1: real footage, peephole view of the bellboy walking up and knocking
+  if(bell){
+    let sx=0,sy=0;
+    const zk=0;
+    x.save();x.translate(CX+sx,960+sy);x.scale(1.04+zk,1.04+zk);x.translate(-CX,-960);x.drawImage(bell,0,0,W,H);x.restore();
+    // peephole: round dark falloff at the edges, warm tint
+    const v=x.createRadialGradient(CX,900,430,CX,900,1180);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(.55,'rgba(10,4,2,.35)');v.addColorStop(1,'rgba(5,2,1,.95)');
+    x.fillStyle=v;x.fillRect(0,0,W,H);
+    x.save();x.shadowColor='rgba(0,0,0,.75)';x.shadowBlur=24;
+    const tOut=1-cl((t-INTRO+.3)/.3);
+    if(GUEST){const p=(t-.1)/.4;line([[`Hey ${GUEST},`,SCR(124),IVORY]],CX,220,eo(p)*tOut);}
+    [[KNOCKS[0],'Knock,',-150],[KNOCKS[1],'knock\u2026',150]].forEach(([k,w,dx])=>{const p=(t-k)/.12;if(p<=0)return;
+      line([[w,SER(104,1,600),'gold']],CX+dx,GUEST?350:270,eo(p)*tOut);});
+    x.restore();
+    const fi=cl(t/.2);if(fi<1){x.fillStyle=`rgba(0,0,0,${1-fi})`;x.fillRect(0,0,W,H);}
+    const fo=cl((t-INTRO+.3)/.3);if(fo>0){x.fillStyle=`rgba(0,0,0,${fo})`;x.fillRect(0,0,W,H);}
+    return;}
+  // ---- scene 2: envelope slides under the door, rests, camera moves in, flap opens
+  if(t<T_CARD+.6){
+    const zp=eio((t-T_ZOOM)/1.0), zs=1+.38*zp;
+    x.save();x.translate(CX,1000);x.scale(zs,zs);x.translate(-CX,-1000-zp*(-40));
+    x.drawImage(suede,0,0);
+    const sp=eo((t-T_SLIDE)/(T_REST-T_SLIDE));
+    const ey=lerp(1450,1000,sp), rot=lerp(-.32,-.06,sp)*(1-zp);
+    x.save();
+    x.translate(CX+lerp(90,0,sp),ey);x.rotate(rot);const hs=lerp(1.75,1.28,sp);x.scale(hs,hs);
+    const op=eio((t-T_OPEN)/.55);
+    envelope(620,410,op,GUEST,1-cl((t-T_OPEN+.1)/.2));
+    // card peeking out of the envelope as it opens
+    if(op>0){const rise=eio((t-T_OPEN-.25)/.65);
+      x.save();x.beginPath();x.rect(-400,-1200,800,1395);x.clip();x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=20;x.drawImage(paper,0,0,PW,PH,-270,-185-300*rise,540,PH*540/PW);x.restore();
+      envFront(620,410);}
+    x.restore();x.restore();
+    // seal crack sparkle
+    const sc=(t-T_OPEN)/.35;if(sc>0&&sc<1)for(let i=0;i<10;i++){const a=i/10*Math.PI*2;star(CX+Math.cos(a)*(40+180*sc),1000-215*zs+Math.sin(a)*(40+180*sc),14*(1-sc),1-sc);}
+    const fi=cl((t-T_SLIDE)/.3);if(fi<1){x.fillStyle=`rgba(0,0,0,${1-fi})`;x.fillRect(0,0,W,H);}
+    if(t<T_CARD)return;}
+  // ---- scene 3: the card on plum suede (drawn on its own layer, then faded in as one)
+  const ca=eio((t-T_CARD)/.45);
+  const main=x;x=lc;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.drawImage(suede,0,0);
+  for(let i=0;i<60;i++){const mx=(i*197.3)%W,my=(i*733.1+H-t*(10+(i%7)*4)*3)%H;x.globalAlpha=.15+.35*Math.abs(Math.sin(t*1.5+i));x.fillStyle='#e9cf93';x.beginPath();x.arc(mx,my,1+(i%3),0,7);x.fill();}
+  x.globalAlpha=1;
+  drawCard(t,60*(1-ca),.6+.4*eio((t-T_CARD)/.7));
+  for(const [X,Y,r] of TW){const a=Math.pow(Math.max(0,Math.sin((t-T_CARD)*2.2+X)),3);star(X,Y,r*(.6+.5*a),a*.9);}
+  if(t>P4+3*P4G){const f=t-(P4+3*P4G);for(let i=0;i<14;i++){const a=Math.pow(Math.max(0,Math.sin(f*2.6+i*1.7)),4);star(140+(i*263)%800,160+(i*577)%1600,10+(i%4)*7,a*cl(f));}}
+  x=main;x.globalAlpha=ca;x.drawImage(LC,0,0);x.globalAlpha=1;
+  const fo=cl((t-(DUR-.35))/.35);if(fo>0){x.fillStyle=`rgba(0,0,0,${fo})`;x.fillRect(0,0,W,H);}
+};
+window.DUR=DUR;
+window.ready=Promise.all([document.fonts.load(SER(80)),document.fonts.load(SER(80,1,600)),document.fonts.load(SER(80,0,600)),document.fonts.load(SER(80,1,500)),document.fonts.load(SCR(100))]).then(()=>document.fonts.ready);
+</script></body></html>
