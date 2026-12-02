@@ -189,6 +189,31 @@ const PAGES=[
    [['Bastian Garden City',SER(58,1,500),INK]],
    [['Regards,',SER(56,1,500),INK]],
    [['Kaustubh',SCR(120),'gold']]],ys:[580,715,860,975,1095,1180,1340,1460]}];
+// Moitrayee's own version, from Kaustubh
+if(GUEST==='Moits'){
+ PAGES[0].lines=[
+   [['Dear Moits,',SCR(128),INK]],
+   [['This Saturday,',SER(80),INK]],
+   [['your ',SER(80),INK],['favourite',SER(86,1,600),'gold']],
+   [['people are coming',SER(80),INK]],
+   [['together,',SER(80),INK]],
+   [['just for ',SER(80),INK],['you',SCR(124),'gold'],['.',SER(80),INK]]];
+ PAGES[1].lines=[
+   [['No planning.',SER(92,0,600),INK]],
+   [['No hosting.',SER(92,0,600),INK]],
+   null,
+   [['Everything',SER(84),INK]],
+   [['is ',SER(84),INK],['taken care of',SER(88,1,600),'gold'],['.',SER(84),INK]]];
+ PAGES[2].lines=[
+   [['All you have to do',SER(80),INK]],
+   [['is show up',SER(80),INK]],
+   [['and ',SER(82),INK],['sparkle',SCR(136),'gold'],['.',SER(82),INK]],
+   null,
+   [['Saturday, 5 Dec · 5 pm sharp',SER(58,0,600),INK]],
+   [['Bastian Garden City',SER(58,1,500),INK]],
+   [['Love,',SER(56,1,500),INK]],
+   [['Kaustubh',SCR(120),'gold']]];
+}
 function ornament(Y,a){x.save();x.globalAlpha=a;x.strokeStyle=goldFill(400);x.fillStyle=goldFill(400);x.lineWidth=2.5;
   x.beginPath();x.moveTo(CX-170,Y);x.lineTo(CX-30,Y);x.moveTo(CX+30,Y);x.lineTo(CX+170,Y);x.stroke();
   x.translate(CX,Y);x.rotate(Math.PI/4);x.fillRect(-9,-9,18,18);x.restore();}
