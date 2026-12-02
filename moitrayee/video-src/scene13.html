@@ -245,7 +245,7 @@ function cardPatch(k){const d=CARD[k];if(!d)return;const [dx,dy,ov,br]=d;const p
   x.fillStyle='rgba(60,52,42,.75)';x.font=`600 24px ${SERIF}`;x.fillText('S A T U R D A Y  ·  5  P M',610+dx,1130+dy);
   x.restore();}
 let lastImg=null,ENV=null;
-const ENVPOLY=[[172,658],[1080,805],[1080,1150],[1042,1372],[886,1414],[307,1302],[312,1247],[22,1205]],SEAL=[582,1045];
+const ENVPOLY=[[172,658],[1080,805],[1080,1150],[1042,1372],[897,1350],[886,1414],[307,1302],[316,1252],[22,1205]],SEAL=[582,1045];
 window.render=async function(t){
   const k=Math.min(NBELL-1,Math.floor(t*VFPS+1e-6));
   const bell=await bellFrame(k); if(k===NBELL-1) lastImg=bell;
@@ -282,7 +282,7 @@ window.render=async function(t){
     const rise=eio((t-T_OPEN-.05)/.8);
     if(rise>0){x.save();x.translate(ECX,ECY);x.rotate(TILT);
       const lw=760,lh=PH*lw/PW,top=-300-560*rise;
-      x.beginPath();x.rect(-600,-1400,1200,1700);x.clip();
+      x.beginPath();x.rect(-600,-1400,1200,1490);x.clip();
       x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=26;x.drawImage(paper,-lw/2,top,lw,lh);x.restore();}
     x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=40;x.shadowOffsetY=16;x.drawImage(ENV,0,0);x.restore();
     x.restore();
@@ -295,7 +295,8 @@ window.render=async function(t){
   const main=x;x=lc;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.drawImage(suede,0,0);
   for(let i=0;i<60;i++){const mx=(i*197.3)%W,my=(i*733.1+H-t*(10+(i%7)*4)*3)%H;x.globalAlpha=.15+.35*Math.abs(Math.sin(t*1.5+i));x.fillStyle='#e9cf93';x.beginPath();x.arc(mx,my,1+(i%3),0,7);x.fill();}
   x.globalAlpha=1;
-  {const e=eio((t-T_CARD)/.8);drawCard(t,lerp(22,0,e),lerp(.8281,1,e));}
+  {const e=eio((t-T_CARD)/.8),d=eio((t-T_CARD)/.75);const clipY=t<T_CARD+.8?1180+88*.98+950*d:H;
+   x.save();x.beginPath();x.rect(0,0,W,clipY);x.clip();drawCard(t,lerp(22,0,e),lerp(.8281,1,e));x.restore();}
   for(const [X,Y,r] of TW){const a=Math.pow(Math.max(0,Math.sin((t-T_CARD)*2.2+X)),3);star(X,Y,r*(.6+.5*a),a*.9);}
   if(t>P4+3*P4G){const f=t-(P4+3*P4G);for(let i=0;i<14;i++){const a=Math.pow(Math.max(0,Math.sin(f*2.6+i*1.7)),4);star(140+(i*263)%800,160+(i*577)%1600,10+(i%4)*7,a*cl(f));}}
   x=main;x.globalAlpha=ca;x.drawImage(LC,0,0);x.globalAlpha=1;
