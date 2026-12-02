@@ -1,6 +1,6 @@
 # Music + sound for scene8 ("knock knock" thank-you note). Timings match scene8.html.
 import numpy as np, wave
-SR=44100; DUR=29.0; N=int(SR*DUR)
+SR=44100; DUR=32.1; N=int(SR*DUR)
 L=np.zeros(N); R=np.zeros(N)
 rng=np.random.default_rng(11)
 def f(n): return 440*2**((n-69)/12)
@@ -15,18 +15,20 @@ def lowpass(a,k):  # simple one-pole
     for i,v in enumerate(a): y+=k*(v-y); out[i]=y
     return out
 
-KNOCKS=[1.00,1.24,2.05,2.29]
-T_SLIDE,T_REST,T_OPEN=3.1,4.5,6.0
-P1,P1G=8.0,.72; P2,P2G=14.6,.85; P3,P3G=19.5,.9; P4,P4G=23.7,.62
+KNOCKS=[5.25,5.48,5.71]
+T_SLIDE,T_REST,T_OPEN=6.2,7.6,9.1
+P1,P1G=11.1,.72; P2,P2G=17.7,.85; P3,P3G=22.6,.9; P4,P4G=26.8,.62
+S=3.1  # shift vs. the first cut
 
 # --- wooden door knock
 def knock(g=1.0):
     x=t(.35); n=lowpass(rng.standard_normal(len(x)),.08)
     body=np.sin(2*np.pi*95*x)*np.exp(-x*28)+.6*np.sin(2*np.pi*190*x)*np.exp(-x*40)+.3*np.sin(2*np.pi*410*x)*np.exp(-x*70)
     return (body+1.8*n*np.exp(-x*90))*np.minimum(1,x*2000)*.55*g
-for k,tt in enumerate(KNOCKS): add(knock(1.0 if k%2==0 else .85),tt,pan=.1)
+for k,tt in enumerate(KNOCKS): add(knock(1.15 if k==0 else .95),tt,pan=.1)
 # soft room tone under the corridor
-x=t(3.4); add(lowpass(rng.standard_normal(len(x)),.01)*np.sin(np.pi*x/3.4)*.25,0)
+x=t(6.0); add(lowpass(rng.standard_normal(len(x)),.01)*np.sin(np.pi*x/6.0)*.25,0)
+# intro while he walks up: soft low pad + slow, curious music-box steps, hushed just before the knocks
 # --- envelope sliding across the floor
 d=T_REST-T_SLIDE; x=t(d); n=rng.standard_normal(len(x))
 sw=lowpass(n,.18)-lowpass(n,.02); env=np.sin(np.pi*np.minimum(1,x/d))**.7*np.exp(-x*.6)
@@ -54,10 +56,13 @@ def chord(notes,b,start,end,g=1.0):
     add(pad(notes,end-start+.6,g),start-.3); add(bass(b,end-start+.3,g),start)
 
 # chords (A major): intro, then one or two per page
-chord([57,61,64,68],45,3.3,8.0,.6)                       # Amaj7 (soft, as the envelope arrives)
-chord([57,61,64],45,8.0,11.0); chord([54,57,61],42,11.0,14.3)   # A | F#m
-chord([50,54,57,61],38,14.5,17.0); chord([52,56,59,62],40,17.0,19.4)  # Dmaj7 | E7
-chord([54,57,61],42,19.4,21.4); chord([50,54,57],38,21.4,22.6); chord([52,56,59],40,22.6,23.7)  # F#m | D | E
+chord([57,61,64,68],45,6.4,11.1,.6)                       # Amaj7 (soft, as the envelope arrives)
+chord([57,61,64],45,11.1,14.1); chord([54,57,61],42,14.1,17.4)   # A | F#m
+chord([50,54,57,61],38,17.6,20.1); chord([52,56,59,62],40,20.1,22.5)  # Dmaj7 | E7
+chord([54,57,61],42,22.5,24.5); chord([50,54,57],38,24.5,25.7); chord([52,56,59],40,25.7,26.8)  # F#m | D | E
+# walking-up intro
+add(pad([45,52,57],5.2,.7),0.2)
+for k,m in enumerate([69,72,76,74,72,71]): add(mbox(m,2.0,.55),0.5+k*0.78,pan=-.3+.12*k)
 # melody: one music-box note per line
 mel1=[76,81,85,83,81,80,81]; mel2=[78,81,None,81,85]; mel3=[81,83,85]
 for k,m in enumerate(mel1): add(mbox(m),P1+k*P1G,pan=rng.uniform(-.3,.3))

@@ -15,12 +15,13 @@ const cl=v=>Math.max(0,Math.min(1,v)),eo=v=>1-Math.pow(1-cl(v),3),eio=v=>{v=cl(v
 const lerp=(a,b,u)=>a+(b-a)*u;
 
 // ---------- timeline (music.py uses the same numbers)
-const KNOCKS=[1.00,1.24,2.05,2.29];
-const T_SLIDE=3.1, T_REST=4.5, T_ZOOM=5.0, T_OPEN=6.0, T_CARD=7.0;
-const P1=8.0,P1G=.72, P1OUT=14.1;
-const P2=14.6,P2G=.85, P2OUT=19.1;
-const P3=19.5,P3G=.9,  P3OUT=23.3;
-const P4=23.7,P4G=.62, DUR=29.0;
+const KNOCKS=[5.25,5.48,5.71];
+const INTRO=6.2, NBELL=186;
+const T_SLIDE=6.2, T_REST=7.6, T_ZOOM=8.1, T_OPEN=9.1, T_CARD=10.1;
+const P1=11.1,P1G=.72, P1OUT=17.2;
+const P2=17.7,P2G=.85, P2OUT=22.2;
+const P3=22.6,P3G=.9,  P3OUT=26.4;
+const P4=26.8,P4G=.62, DUR=32.1;
 
 // ---------- textures built once
 function noiseFill(q,w,h,amt){const im=q.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){const n=(rnd()-.5)*amt;d[i]+=n;d[i+1]+=n*.9;d[i+2]+=n*.85;}q.putImageData(im,0,0);}
@@ -187,7 +188,7 @@ const PAGES=[
    [['Saturday',SCR(170),'gold']],
    [['5 December · 5 pm sharp',SER(66,0,600),INK]],
    [['Bastian Garden City',SER(66,1,500),INK]],
-   [['With love,',SER(60,1,500),INK]],
+   [['Regards,',SER(60,1,500),INK]],
    [['Kaustubh',SCR(130),'gold']]],ys:[560,740,950,1050,1280,1420]}];
 function ornament(Y,a){x.save();x.globalAlpha=a;x.strokeStyle=goldFill(400);x.fillStyle=goldFill(400);x.lineWidth=2.5;
   x.beginPath();x.moveTo(CX-170,Y);x.lineTo(CX-30,Y);x.moveTo(CX+30,Y);x.lineTo(CX+170,Y);x.stroke();
@@ -210,28 +211,38 @@ function drawCard(t,cardY,cardS){onPaper=true;
   }
   x.restore();onPaper=false;}
 
-window.render=function(t){
+const bellCache={};
+function bellFrame(i){if(!bellCache[i]){bellCache[i]=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.src='bell/b'+String(i+1).padStart(4,'0')+'.jpg';});
+  for(const k in bellCache) if(+k<i-2) delete bellCache[k];}return bellCache[i];}
+window.render=async function(t){
+  const bell=t<INTRO?await bellFrame(Math.min(NBELL-1,Math.floor(t*30+1e-6))):null;
   x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,W,H);
-  // ---- scene 1: corridor, slow push-in, knocks
-  if(t<T_SLIDE+.35){
-    let z=1+.32*eio(t/3.1),sx=0,sy=0;
-    for(const k of KNOCKS){const d=t-k;if(d>0&&d<.25){const e=Math.exp(-d*22);sx+=Math.sin(d*90)*7*e;sy+=Math.cos(d*70)*5*e;}}
-    x.save();x.translate(VPX+sx,DOOR_Y-150+sy);x.scale(z,z);x.translate(-VPX,-(DOOR_Y-150));x.drawImage(hall,0,0);x.restore();
-    // "knock knock"
-    [[KNOCKS[0],'Knock,',-150],[KNOCKS[2],'knock…',150]].forEach(([k,w,dx])=>{const p=(t-k)/.3;if(p<=0)return;
-      const a=eo(p)*(1-cl((t-2.95)/.3));line([[w,SER(96,1,600),'gold']],CX+dx,330,a);});
-    if(GUEST){const p=(t-.2)/.6;line([[`Hey ${GUEST}`,SCR(120),IVORY]],CX,210,eo(p)*(1-cl((t-2.95)/.3))*.95);}
-    const fi=cl(t/.5);if(fi<1){x.fillStyle=`rgba(0,0,0,${1-fi})`;x.fillRect(0,0,W,H);}
-    const fo=cl((t-T_SLIDE+.05)/.4);if(fo>0){x.fillStyle=`rgba(0,0,0,${fo})`;x.fillRect(0,0,W,H);}
-    if(t<T_SLIDE)return;}
+  // ---- scene 1: real footage, peephole view of the bellboy walking up and knocking
+  if(bell){
+    let sx=0,sy=0;
+    for(const k of KNOCKS){const d=t-k;if(d>0&&d<.3){const e=Math.exp(-d*20);sx+=Math.sin(d*95)*9*e;sy+=Math.cos(d*80)*6*e;}}
+    x.save();x.translate(CX+sx,960+sy);x.scale(1.04,1.04);x.translate(-CX,-960);x.drawImage(bell,0,0,W,H);x.restore();
+    // peephole: round dark falloff at the edges, warm tint
+    const v=x.createRadialGradient(CX,900,430,CX,900,1180);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(.55,'rgba(10,4,2,.35)');v.addColorStop(1,'rgba(5,2,1,.95)');
+    x.fillStyle=v;x.fillRect(0,0,W,H);
+    x.save();x.shadowColor='rgba(0,0,0,.75)';x.shadowBlur=24;
+    const tOut=1-cl((t-INTRO+.3)/.3);
+    if(GUEST){const p=(t-.4)/.7;line([[`Hey ${GUEST},`,SCR(124),IVORY]],CX,220,eo(p)*tOut);}
+    {const p=(t-1.2)/.7;line([['someone\u2019s at your door\u2026',SER(60,1,500),GOLD]],CX,GUEST?330:250,eo(p)*(1-cl((t-KNOCKS[0]+.3)/.3)));}
+    [[KNOCKS[0],'Knock,',-150],[KNOCKS[1],'knock\u2026',150]].forEach(([k,w,dx])=>{const p=(t-k)/.2;if(p<=0)return;
+      line([[w,SER(104,1,600),'gold']],CX+dx,GUEST?350:270,eo(p)*tOut);});
+    x.restore();
+    const fi=cl(t/.4);if(fi<1){x.fillStyle=`rgba(0,0,0,${1-fi})`;x.fillRect(0,0,W,H);}
+    const fo=cl((t-INTRO+.25)/.25);if(fo>0){x.fillStyle=`rgba(0,0,0,${fo})`;x.fillRect(0,0,W,H);}
+    return;}
   // ---- scene 2: envelope slides under the door, rests, camera moves in, flap opens
   if(t<T_CARD+.6){
     const zp=eio((t-T_ZOOM)/1.0), zs=1+.38*zp;
     x.save();x.translate(CX,1000);x.scale(zs,zs);x.translate(-CX,-1000-zp*(-40));
-    x.drawImage(floorTop,0,0);
+    x.drawImage(suede,0,0);
     const sp=eo((t-T_SLIDE)/(T_REST-T_SLIDE));
-    const ey=lerp(150,1000,sp), rot=lerp(-.32,-.06,sp)*(1-zp);
-    x.save();x.beginPath();x.rect(0,296,W,H);x.clip();
+    const ey=lerp(-330,1000,sp), rot=lerp(-.32,-.06,sp)*(1-zp);
+    x.save();
     x.translate(CX+lerp(-60,0,sp),ey);x.rotate(rot);
     const op=eio((t-T_OPEN)/.7);
     envelope(620,410,op,GUEST,1-cl((t-T_OPEN+.1)/.2));
