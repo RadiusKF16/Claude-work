@@ -1,0 +1,55 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Pinyon+Script&display=block" rel="stylesheet">
+<style>body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="W/meta.js"></script>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const GUEST=decodeURIComponent(location.hash.slice(1)||'Meenu');
+const FPS=30,NF=META.length;window.DUR=NF/FPS;
+const SCRIPT="'Pinyon Script'",SERIF="'Cormorant Garamond'";
+const cl=v=>Math.max(0,Math.min(1,v)),ss=v=>{v=cl(v);return v*v*(3-2*v)};
+const fade=(t,a,b,d=.45)=>ss((t-a)/d)*(1-ss((t-b)/d));
+function img(i){return new Promise(r=>{const m=new Image();m.onload=()=>r(m);m.src='W/w'+String(i).padStart(4,'0')+'.jpg';});}
+function gold(x0,x1,y){const g=x.createLinearGradient(x0,y-40,x1,y+40);
+  g.addColorStop(0,'#8a6526');g.addColorStop(.3,'#f3dc9a');g.addColorStop(.5,'#c99a45');g.addColorStop(.72,'#fbe9b4');g.addColorStop(1,'#9c7432');return g;}
+// "See you / Tomorrow" pressed into the wax, in the seal's frame
+function sealText(m){
+  const R=m.r;x.save();x.globalAlpha=m.al;x.translate(m.cx,m.cy);x.rotate(-19*Math.PI/180);
+  const lines=[['See you',-.17*R,-.12*R,.37*R],['Tomorrow',.07*R,.29*R,.37*R]];
+  x.textAlign='center';x.textBaseline='alphabetic';
+  for(const [s,dx,dy,fs] of lines){x.font=`${fs}px ${SCRIPT}`;
+    const w=x.measureText(s).width;
+    // pressed-in shadow (dark, up-left) and lit lip (down-right)
+    x.fillStyle='rgba(20,0,6,.75)';x.fillText(s,dx-fs*.025,dy-fs*.03);
+    x.fillStyle='rgba(255,215,190,.18)';x.fillText(s,dx+fs*.02,dy+fs*.03);
+    x.fillStyle=gold(dx-w/2,dx+w/2,dy);x.fillText(s,dx,dy);}
+  x.restore();}
+function line(s,font,y,col,a,ls=0){x.save();x.globalAlpha=a;x.font=font;x.textAlign='center';x.textBaseline='middle';
+  if(ls)x.letterSpacing=ls+'px';x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=14;x.fillStyle=col;x.fillText(s,540,y);x.restore();}
+const GOLD='#f1d999',IVORY='#fbf3e4';
+window.render=async t=>{
+  const i=Math.min(NF-1,Math.round(t*FPS)),m=META[i];
+  x.drawImage(await img(i),0,0,1080,1920);
+  if(m)sealText(m);
+  // gentle opening fade
+  if(t<.35){x.fillStyle=`rgba(0,0,0,${1-ss(t/.35)})`;x.fillRect(0,0,1080,1920);}
+  // top: greeting
+  const a1=fade(t,.35,3.9,.5);
+  if(a1>0){const g=x.createLinearGradient(0,0,0,520);g.addColorStop(0,`rgba(30,4,18,${.78*a1})`);g.addColorStop(1,'rgba(30,4,18,0)');x.fillStyle=g;x.fillRect(0,0,1080,520);
+    line(`Hey ${GUEST},`,`150px ${SCRIPT}`,215,GOLD,a1);
+    line('ONE MORE SLEEP…',`600 40px ${SERIF}`,345,IVORY,a1,9);}
+  // bottom: details, once the seal is revealed
+  const a2=ss((t-5.0)/.6);
+  if(a2>0){const g=x.createLinearGradient(0,1300,0,1920);g.addColorStop(0,'rgba(36,6,22,0)');g.addColorStop(.45,`rgba(36,6,22,${.72*a2})`);g.addColorStop(1,`rgba(28,4,16,${.9*a2})`);x.fillStyle=g;x.fillRect(0,1300,1080,620);
+    const b=ss((t-5.0)/.6),c2=ss((t-5.7)/.6),d=ss((t-6.4)/.6);
+    line('SATURDAY, 5 DEC  ·  5 PM SHARP',`700 46px ${SERIF}`,1585,IVORY,b,4);
+    line('Bastian Garden City',`italic 600 62px ${SERIF}`,1670,GOLD,c2);
+    line('Regards,',`italic 500 44px ${SERIF}`,1770,IVORY,d);
+    line('Kaustubh',`86px ${SCRIPT}`,1845,GOLD,d);}
+  // soft fade-out on the last few frames
+  if(t>DUR-.25){x.fillStyle=`rgba(0,0,0,${.0})`;}
+};
+const SER=(s,i=0,w=500)=>`${i?'italic ':''}${w} ${s}px ${SERIF}`;
+window.ready=Promise.all([document.fonts.load(`60px ${SCRIPT}`),document.fonts.load(SER(60,1,600)),document.fonts.load(SER(60,0,700)),document.fonts.load(SER(60,1,500))]).then(()=>document.fonts.ready);
+</script></body></html>
