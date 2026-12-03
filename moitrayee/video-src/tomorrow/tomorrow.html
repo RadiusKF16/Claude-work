@@ -10,7 +10,7 @@ const FPS=30,NF=META.length;window.DUR=NF/FPS;
 const SCRIPT="'Pinyon Script'",SERIF="'Cormorant Garamond'";
 const cl=v=>Math.max(0,Math.min(1,v)),ss=v=>{v=cl(v);return v*v*(3-2*v)};
 const fade=(t,a,b,d=.45)=>ss((t-a)/d)*(1-ss((t-b)/d));
-function img(i){return new Promise(r=>{const m=new Image();m.onload=()=>r(m);m.src='W/w'+String(i).padStart(4,'0')+'.jpg';});}
+function img(i,p='w',e='jpg'){return new Promise(r=>{const m=new Image();m.onload=()=>r(m);m.src='W/'+p+String(i).padStart(4,'0')+'.'+e;});}
 function gold(x0,x1,y){const g=x.createLinearGradient(x0,y-40,x1,y+40);
   g.addColorStop(0,'#8a6526');g.addColorStop(.3,'#f3dc9a');g.addColorStop(.5,'#c99a45');g.addColorStop(.72,'#fbe9b4');g.addColorStop(1,'#9c7432');return g;}
 // "See you / Tomorrow" pressed into the wax, in the seal's frame
@@ -32,6 +32,7 @@ window.render=async t=>{
   const i=Math.min(NF-1,Math.round(t*FPS)),m=META[i];
   x.drawImage(await img(i),0,0,1080,1920);
   if(m)sealText(m);
+  if(m&&m.fg)x.drawImage(await img(i,'g','png'),0,0,1080,1920);
   // gentle opening fade
   if(t<.35){x.fillStyle=`rgba(0,0,0,${1-ss(t/.35)})`;x.fillRect(0,0,1080,1920);}
   // top: greeting
@@ -40,9 +41,9 @@ window.render=async t=>{
     line(`Hey ${GUEST},`,`150px ${SCRIPT}`,215,GOLD,a1);
     line('ONE MORE SLEEP…',`600 40px ${SERIF}`,345,IVORY,a1,9);}
   // bottom: details, once the seal is revealed
-  const a2=ss((t-5.0)/.6);
+  const a2=ss((t-5.3)/.6);
   if(a2>0){const g=x.createLinearGradient(0,1300,0,1920);g.addColorStop(0,'rgba(36,6,22,0)');g.addColorStop(.45,`rgba(36,6,22,${.72*a2})`);g.addColorStop(1,`rgba(28,4,16,${.9*a2})`);x.fillStyle=g;x.fillRect(0,1300,1080,620);
-    const b=ss((t-5.0)/.6),c2=ss((t-5.7)/.6),d=ss((t-6.4)/.6);
+    const b=ss((t-5.3)/.6),c2=ss((t-6.0)/.6),d=ss((t-6.7)/.6);
     line('SATURDAY, 5 DEC  ·  5 PM SHARP',`700 46px ${SERIF}`,1585,IVORY,b,4);
     line('Bastian Garden City',`italic 600 62px ${SERIF}`,1670,GOLD,c2);
     line('Regards,',`italic 500 44px ${SERIF}`,1770,IVORY,d);

@@ -1,5 +1,5 @@
 import numpy as np, wave
-SR=44100; DUR=282/30; N=int(SR*DUR)
+SR=44100; DUR=292/30; N=int(SR*DUR)
 L=np.zeros(N); R=np.zeros(N); rng=np.random.default_rng(5)
 def f(n): return 440*2**((n-69)/12)
 def t(d): return np.arange(int(d*SR))/SR
@@ -29,17 +29,17 @@ def bass(m,d,g=1.0):
     x=t(d); return np.sin(2*np.pi*f(m)*x)*np.exp(-x*.9)*np.minimum(1,x*200)*0.28*g
 def chord(notes,b,start,end,g=1.0):
     add(pad(notes,end-start+.6,g),start-.3); add(bass(b,end-start+.3,g),start)
-REV=4.3   # seal revealed
+REV=4.55   # seal revealed
 chord([57,61,64,68],45,0.2,2.3,.7); chord([54,57,61,64],42,2.3,REV,.75)
-chord([50,54,57,61],38,REV,5.0,.9); chord([52,56,59,62],40,5.0,5.7,.9)
-chord([57,61,64,69,73],33,5.7,DUR,1.2)
+chord([50,54,57,61],38,REV,5.3,.9); chord([52,56,59,62],40,5.3,6.0,.9)
+chord([57,61,64,69,73],33,6.0,DUR,1.2)
 # music-box: unhurried, curious steps while the stamp presses
 for k,m in enumerate([76,81,80,81,83,85,83,81,80,78,76]): add(mbox(m,2.0,.55),0.35+k*.36,pan=-.3+.06*k)
 # reveal: soft glint + little rising run
 x=t(1.6); add(np.sin(2*np.pi*f(100)*x)*np.exp(-x*5)*.05,REV,pan=.3)
 for i,m in enumerate([81,85,88,93]): add(mbox(m,2.4,.8),REV+.02+i*.08,pan=-.3+.2*i)
 # details lines
-for tt,m in [(5.05,88),(5.75,85),(6.45,81),(6.95,93)]: add(mbox(m,2.6,.75),tt,pan=rng.uniform(-.3,.3))
+for tt,m in [(5.35,88),(6.05,85),(6.75,81),(7.25,93)]: add(mbox(m,2.6,.75),tt,pan=rng.uniform(-.3,.3))
 for i in range(18):
     x=t(1.4); fr=rng.uniform(3000,7000)
     add(np.sin(2*np.pi*fr*x)*np.exp(-x*rng.uniform(3,7))*0.02,REV+rng.uniform(0,3.5),pan=rng.uniform(-.8,.8))
