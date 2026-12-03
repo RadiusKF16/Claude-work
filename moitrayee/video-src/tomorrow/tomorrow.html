@@ -6,6 +6,9 @@
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d');
 const GUEST=decodeURIComponent(location.hash.slice(1)||'Meenu');
+const LOVE=GUEST==='Moits';
+const TXT=LOVE?{seal:[['Tomorrow',-.12*1,-.12,.37],['is all yours',.06,.29,.33]],top:'ONE MORE SLEEP, MY LOVE…',when:'SATURDAY, 5 DEC  ·  5 PM',sign:'With all my love,'}:{seal:[['See you',-.17,-.12,.37],['Tomorrow',.07,.29,.37]],top:'ONE MORE SLEEP…',when:'SATURDAY, 5 DEC  ·  5 PM SHARP',sign:'Regards,'};
+function heart(cx,cy,s){x.beginPath();x.moveTo(cx,cy+s*.35);x.bezierCurveTo(cx-s*.05,cy+s*.3,cx-s*.55,cy,cx-s*.5,cy-s*.25);x.bezierCurveTo(cx-s*.45,cy-s*.55,cx-s*.08,cy-s*.55,cx,cy-s*.28);x.bezierCurveTo(cx+s*.08,cy-s*.55,cx+s*.45,cy-s*.55,cx+s*.5,cy-s*.25);x.bezierCurveTo(cx+s*.55,cy,cx+s*.05,cy+s*.3,cx,cy+s*.35);x.closePath();}
 const FPS=30,NF=META.length;window.DUR=NF/FPS;
 const SCRIPT="'Pinyon Script'",SERIF="'Cormorant Garamond'";
 const cl=v=>Math.max(0,Math.min(1,v)),ss=v=>{v=cl(v);return v*v*(3-2*v)};
@@ -16,7 +19,7 @@ function gold(x0,x1,y){const g=x.createLinearGradient(x0,y-40,x1,y+40);
 // "See you / Tomorrow" pressed into the wax, in the seal's frame
 function sealText(m){
   const R=m.r;x.save();x.globalAlpha=m.al;x.translate(m.cx,m.cy);x.rotate(-19*Math.PI/180);
-  const lines=[['See you',-.17*R,-.12*R,.37*R],['Tomorrow',.07*R,.29*R,.37*R]];
+  const lines=TXT.seal.map(([t,a,b,c])=>[t,a*R,b*R,c*R]);
   x.textAlign='center';x.textBaseline='alphabetic';
   for(const [s,dx,dy,fs] of lines){x.font=`${fs}px ${SCRIPT}`;
     const w=x.measureText(s).width;
@@ -24,6 +27,7 @@ function sealText(m){
     x.fillStyle='rgba(20,0,6,.75)';x.fillText(s,dx-fs*.025,dy-fs*.03);
     x.fillStyle='rgba(255,215,190,.18)';x.fillText(s,dx+fs*.02,dy+fs*.03);
     x.fillStyle=gold(dx-w/2,dx+w/2,dy);x.fillText(s,dx,dy);}
+  if(LOVE){const hy=.56*R,hs=.17*R;x.fillStyle='rgba(20,0,6,.75)';heart(-.04*R,hy-hs*.06,hs);x.fill();x.fillStyle=gold(-hs,hs,hy);heart(0,hy,hs);x.fill();}
   x.restore();}
 function line(s,font,y,col,a,ls=0){x.save();x.globalAlpha=a;x.font=font;x.textAlign='center';x.textBaseline='middle';
   if(ls)x.letterSpacing=ls+'px';x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=14;x.fillStyle=col;x.fillText(s,540,y);x.restore();}
@@ -35,18 +39,22 @@ window.render=async t=>{
   if(m&&m.fg)x.drawImage(await img(i,'g','png'),0,0,1080,1920);
   // gentle opening fade
   if(t<.35){x.fillStyle=`rgba(0,0,0,${1-ss(t/.35)})`;x.fillRect(0,0,1080,1920);}
+  if(LOVE&&t>4.4){for(let k=0;k<16;k++){const r0=Math.sin(k*91.7)*.5+.5,r1=Math.sin(k*13.3)*.5+.5,st=4.4+k*.22,u=(t-st)/3.2;
+    if(u<=0||u>=1)continue;const hx=80+r0*920+Math.sin(u*5+k)*30,hy=1500-u*1100,sz=26+r1*34;
+    x.save();x.globalAlpha=Math.sin(Math.PI*u)*.75;x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=8;x.translate(hx,hy);x.rotate(Math.sin(u*4+k)*.3);
+    const g=x.createLinearGradient(-sz/2,-sz/2,sz/2,sz/2);g.addColorStop(0,k%3?'#f6dc9c':'#f3b9c4');g.addColorStop(1,k%3?'#b9873b':'#c76f86');x.fillStyle=g;heart(0,0,sz);x.fill();x.restore();}}
   // top: greeting
   const a1=fade(t,.35,3.9,.5);
   if(a1>0){const g=x.createLinearGradient(0,0,0,520);g.addColorStop(0,`rgba(30,4,18,${.78*a1})`);g.addColorStop(1,'rgba(30,4,18,0)');x.fillStyle=g;x.fillRect(0,0,1080,520);
     line(`Hey ${GUEST},`,`150px ${SCRIPT}`,215,GOLD,a1);
-    line('ONE MORE SLEEP…',`600 40px ${SERIF}`,345,IVORY,a1,9);}
+    line(TXT.top,`600 40px ${SERIF}`,345,IVORY,a1,9);}
   // bottom: details, once the seal is revealed
   const a2=ss((t-5.3)/.6);
   if(a2>0){const g=x.createLinearGradient(0,1300,0,1920);g.addColorStop(0,'rgba(36,6,22,0)');g.addColorStop(.45,`rgba(36,6,22,${.72*a2})`);g.addColorStop(1,`rgba(28,4,16,${.9*a2})`);x.fillStyle=g;x.fillRect(0,1300,1080,620);
     const b=ss((t-5.3)/.6),c2=ss((t-6.0)/.6),d=ss((t-6.7)/.6);
-    line('SATURDAY, 5 DEC  ·  5 PM SHARP',`700 46px ${SERIF}`,1585,IVORY,b,4);
+    line(TXT.when,`700 46px ${SERIF}`,1585,IVORY,b,4);
     line('Bastian Garden City',`italic 600 62px ${SERIF}`,1670,GOLD,c2);
-    line('Regards,',`italic 500 44px ${SERIF}`,1770,IVORY,d);
+    line(TXT.sign,`italic 500 44px ${SERIF}`,1770,IVORY,d);
     line('Kaustubh',`86px ${SCRIPT}`,1845,GOLD,d);}
   // soft fade-out on the last few frames
   if(t>DUR-.25){x.fillStyle=`rgba(0,0,0,${.0})`;}
