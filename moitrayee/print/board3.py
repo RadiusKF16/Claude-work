@@ -12,7 +12,7 @@ def scallop(x0,y0,x1,y1,r):
     for i in range(nx): d+=f'A{sx/2:.2f} {sx/2:.2f} 0 0 1 {x1-(i+1)*sx:.2f} {y1}'
     for i in range(ny): d+=f'A{sy/2:.2f} {sy/2:.2f} 0 0 1 {x0} {y1-(i+1)*sy:.2f}'
     return d+'Z'
-IV='#f8ebe7'
+IV='#fbeae6'
 g=[]
 # --- top-left spray ---
 g+= [stem([(28,175),(18,120),(40,70)],.8), stem([(60,52),(95,30),(130,36)],.7)]
@@ -32,9 +32,9 @@ bow=f'''<g stroke="{IV}" fill="none" stroke-width=".45" stroke-linecap="round">
 <path d="M110 0C107 4 104 7 101 8M110 0C113 4 116 7 119 8"/><circle cx="110" cy="0" r="1" fill="{IV}"/></g>'''
 html=f'''<!doctype html><html><head><meta charset="utf-8">{FONTS}<style>@page{{size:A4;margin:0}}body{{margin:0}}svg{{display:block}}</style></head><body>
 <svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 {W} {H}">{DEFS}
-<rect width="{W}" height="{H}" fill="#3e0c0c"/>
-<path d="{scallop(9,9,201,288,4.6)}" fill="#4b1010" stroke="#5e1a19" stroke-width=".6"/>
-<path d="{scallop(14,14,196,283,4.2)}" fill="none" stroke="#5e1a19" stroke-width=".5"/>
+<rect width="{W}" height="{H}" fill="#440609"/>
+<path d="{scallop(9,9,201,288,4.6)}" fill="#52080d" stroke="#671215" stroke-width=".6"/>
+<path d="{scallop(14,14,196,283,4.2)}" fill="none" stroke="#671215" stroke-width=".5"/>
 {''.join(g)}
 <g font-family="Pinyon Script" fill="{IV}" text-anchor="middle">
 <text x="115" y="132" font-size="17">Celebrating a stronger</text>
