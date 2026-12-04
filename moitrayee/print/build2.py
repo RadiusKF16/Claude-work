@@ -72,7 +72,7 @@ def prog(uid):
 <div class="k">Tonight’s Programme</div>
 <div class="c1">Celebrating a stronger</div><div class="nm">Moitrayee</div><div class="c2">together</div>
 {ORN}{sc}{ORN}
-<div class="cast"><span>Starring</span> <b>Moitrayee</b><br>with Meenu, Henu, Sneha, Meetu &amp; Rajni<br><span>Hosted by</span> Kaustubh</div></div></div>'''
+<div class="cast"><span>Hosted by</span><br><b>Kaustubh</b></div></div></div>'''
 css=f'''.p{{width:148mm;height:210mm;position:relative;overflow:hidden;text-align:center;background:radial-gradient(ellipse at 50% 25%,#fff9f3,#f7e8df 70%,#f1ddd2);color:#3a1a24}}
 .spk{{position:absolute;inset:0;width:100%;height:100%}}
 .frame{{position:absolute;inset:5mm;border:.5mm solid #c9a45c}}.frame2{{position:absolute;inset:6.6mm;border:.18mm solid #dcc08a}}
@@ -89,6 +89,6 @@ css=f'''.p{{width:148mm;height:210mm;position:relative;overflow:hidden;text-alig
 .d{{font:italic 500 9.6pt 'Playfair Display';color:#6b4a58;margin-top:.6mm;line-height:1.35}}
 .cast{{font:italic 500 9.6pt 'Playfair Display';color:#5a2a3a;line-height:1.6}}
 .cast span{{font:600 6.5pt Jost;font-style:normal;letter-spacing:2.5pt;text-transform:uppercase;color:#a87f37}}
-.cast b{{font:400 17pt 'Pinyon Script';color:#7d1027}}'''
+.cast b{{font:400 22pt 'Pinyon Script';color:#7d1027;line-height:1.3}}'''
 open('programme.html','w').write(f'<!doctype html><html><head><meta charset="utf-8">{FONTS}<style>@page{{size:148mm 210mm;margin:0}}body{{margin:0}}{css}</style></head><body>{prog("P")}</body></html>')
 open('programme-2up.html','w').write(f'<!doctype html><html><head><meta charset="utf-8">{FONTS}<style>@page{{size:297mm 210mm;margin:0}}body{{margin:0}}.sh{{display:flex;width:297mm;height:210mm}}.sh .p{{outline:.2mm dashed #d8c7b8}}{css}</style></head><body><div class="sh">{prog("P1")}{prog("P2")}</div></body></html>')
